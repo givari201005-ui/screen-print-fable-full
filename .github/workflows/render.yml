@@ -1,0 +1,30 @@
+name: render
+on: workflow_dispatch
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: install deps
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          npm install --no-audit --no-fund
+          npx -y @puppeteer/browsers install chrome-headless-shell@stable --path $HOME/.cache/puppeteer
+          echo "CHROME_PATH=$(find $HOME/.cache/puppeteer -name chrome-headless-shell -type f | head -1)" >> $GITHUB_ENV
+      - name: render frames
+        run: TOTAL=25.36 node render.mjs
+      - name: encode
+        run: |
+          ffmpeg -y -framerate 30 -i frames/f%04d.jpg -i voice/voice.wav -i music.wav -filter_complex "[0:v]ass=captions.ass[v];[1:a][2:a]amix=inputs=2:duration=first:weights=1 0.7[a]" -map "[v]" -map "[a]" -c:v libx264 -preset medium -pix_fmt yuv420p -r 30 -c:a aac -b:a 160k -shortest out.mp4
+          ffmpeg -y -framerate 30 -i frames/f%04d.jpg -i voice/voice.wav -i music.wav -filter_complex "[1:a][2:a]amix=inputs=2:duration=first:weights=1 0.7[a]" -map 0:v -map "[a]" -c:v libx264 -preset medium -pix_fmt yuv420p -r 30 -c:a aac -b:a 160k -shortest out-raw.mp4
+          ffprobe -v error -show_entries format=duration -of csv=p=0 out.mp4
+          ls -la out.mp4 out-raw.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screen-print-fable-video
+          path: |
+            out.mp4
+            out-raw.mp4
