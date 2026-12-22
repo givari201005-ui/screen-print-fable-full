@@ -35,7 +35,7 @@ jobs:
       - name: Encode videos with ffmpeg
         run: |
           ffmpeg -y \
-            -framerate 30 -i frames/f%04d.jpg \
+            -framerate 30 -i frames/f%04d.png \
             -i voice/voice.wav \
             -i music.wav \
             -filter_complex "[1:a][2:a]amix=inputs=2:weights=1 0.7:normalize=0[aout]" \
@@ -46,7 +46,7 @@ jobs:
             out-raw.mp4
 
           ffmpeg -y \
-            -framerate 30 -i frames/f%04d.jpg \
+            -framerate 30 -i frames/f%04d.png \
             -i voice/voice.wav \
             -i music.wav \
             -filter_complex "[0:v]ass=captions.ass[vout];[1:a][2:a]amix=inputs=2:weights=1 0.7:normalize=0[aout]" \
